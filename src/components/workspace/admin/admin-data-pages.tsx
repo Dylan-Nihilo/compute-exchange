@@ -16,6 +16,7 @@ import {
   assignAdminLead,
   bindAdminMerchant,
   executeAdminRefund,
+  rejectAdminRefund,
   fetchAdminAuditLogs,
   fetchAdminInvoices,
   fetchAdminLeads,
@@ -196,6 +197,18 @@ export function AdminFinance() {
     },
     onError: (error) => notify.error(messageFor(error)),
   });
+  const [rejectTarget, setRejectTarget] = useState<AdminRefund | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const reject = useMutation({
+    mutationFn: (item: AdminRefund) => rejectAdminRefund(item.order_no, rejectReason),
+    onSuccess: async () => {
+      await client.invalidateQueries({queryKey: ["admin", "payment", "refunds"]});
+      setRejectTarget(null);
+      setRejectReason("");
+      notify.success("已驳回退款申请，订单恢复到申请前的状态");
+    },
+    onError: (error) => notify.error(messageFor(error)),
+  });
   const [bindUserId, setBindUserId] = useState("");
   const [bindMerchantNo, setBindMerchantNo] = useState("");
   const bind = useMutation({
@@ -232,7 +245,7 @@ export function AdminFinance() {
               <td>{item.refund_status ? <StatusBadge status={item.refund_status} label={refundStatusCopy[item.refund_status]} /> : <StatusBadge status="pending" label="待运营处理" />}</td>
               <td className="whitespace-nowrap">{item.cleared_at ? formatDateTime(item.cleared_at) : "未清算"}</td>
               <td><p className="max-w-48 truncate" title={item.refund_reason}>{item.refund_reason || "—"}</p></td>
-              <td className="text-right">{canExecute(item) ? <Button size="sm" variant="danger-soft" onPress={() => {setRefundTarget(item); setRefundReason(item.refund_reason);}}>{item.refund_status === "failed" ? "重试退款" : "执行退款"}</Button> : null}</td>
+              <td className="text-right"><div className="flex justify-end gap-2">{item.order_status === "refunding" && (item.refund_status === null || item.refund_status === "pending" || item.refund_status === "failed") ? <Button size="sm" variant="outline" onPress={() => {setRejectTarget(item); setRejectReason("");}}>驳回</Button> : null}{canExecute(item) ? <Button size="sm" variant="danger-soft" onPress={() => {setRefundTarget(item); setRefundReason(item.refund_reason);}}>{item.refund_status === "failed" ? "重试退款" : "执行退款"}</Button> : null}</div></td>
             </tr>)}</tbody>
           </table> : null}
         </AdminTableShell>
@@ -264,6 +277,20 @@ export function AdminFinance() {
       <AdminPanel className="overflow-hidden p-3 sm:p-4"><h2 className="px-1 pb-3 text-sm font-semibold text-[#173447]">发票</h2><AdminTableShell {...tableState(invoices, "暂无发票记录", "开票申请会显示在这里。") }>
         {invoices.data?.items.length ? <table className={adminTableClass}><caption className="sr-only">发票记录</caption><AdminTableHead><th scope="col">申请单</th><th scope="col">买家</th><th scope="col">抬头</th><th scope="col">金额</th><th scope="col">状态</th><th scope="col">申请时间</th></AdminTableHead><tbody>{invoices.data.items.map((item) => <tr key={item.id}><th className="px-4 py-3.5 font-medium text-[#173447]" scope="row">{item.invoice_no}</th><td>UID-{item.buyer_id}</td><td>{item.company_name}</td><td>{money.format(item.amount_fen / 100)}</td><td><StatusBadge status={item.status} /></td><td>{formatDateTime(item.applied_at)}</td></tr>)}</tbody></table> : null}
       </AdminTableShell></AdminPanel>
+
+      <Modal.Backdrop isOpen={rejectTarget !== null} onOpenChange={(open) => {if (!open && !reject.isPending) setRejectTarget(null);}}>
+        <Modal.Container><Modal.Dialog className="sm:max-w-md">
+          <Modal.Header><Modal.Heading>驳回退款申请</Modal.Heading></Modal.Header>
+          <Modal.Body className="space-y-3 text-sm text-[#24495d]">
+            <p>订单 {rejectTarget?.order_no} 将恢复到买家申请退款前的状态，供给方结算继续进行。驳回原因会通知买家。平台托管订单与续租订单不支持驳回。</p>
+            <TextField value={rejectReason} onChange={setRejectReason}><Label>驳回原因</Label><Input maxLength={200} placeholder="如：资源已按约交付并确认" /></TextField>
+          </Modal.Body>
+          <Modal.Footer>
+            <Button variant="tertiary" isDisabled={reject.isPending} onPress={() => setRejectTarget(null)}>取消</Button>
+            <Button isDisabled={rejectReason.trim().length < 2} isPending={reject.isPending} onPress={() => {if (rejectTarget) reject.mutate(rejectTarget);}}>确认驳回</Button>
+          </Modal.Footer>
+        </Modal.Dialog></Modal.Container>
+      </Modal.Backdrop>
 
       <Modal.Backdrop isOpen={refundTarget !== null} onOpenChange={(open) => {if (!open && !refund.isPending) setRefundTarget(null);}}>
         <Modal.Container><Modal.Dialog className="sm:max-w-md">

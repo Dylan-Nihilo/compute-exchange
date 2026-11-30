@@ -263,6 +263,9 @@ function PaymentAccountCard() {
         </p>
         {account?.audit_opinion && !completed ? <p className="mt-1 text-xs text-[#c4392f]">审核意见：{account.audit_opinion}</p> : null}
       </div>
+      {pending && account?.sign_url ? (
+        <Button className="shrink-0" onPress={() => window.open(account.sign_url, "_blank", "noopener,noreferrer")}>前往易宝签署协议</Button>
+      ) : null}
       {account && !completed && !pending ? (
         <Button className="shrink-0" onPress={() => setOpen(true)}>
           {account.status === "rejected" ? "修改并重新提交" : "开通收款账户"}

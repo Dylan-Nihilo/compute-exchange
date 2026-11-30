@@ -11,10 +11,9 @@ import {
 } from "../components/market/market-data.ts";
 import {ApiError, createApiClient, type ApiClient} from "./api/client.ts";
 import {BackendRequestError} from "./api/envelope.ts";
-import type {CardSplitOption, FulfillmentMode, ProductAvailability} from "./domain/contracts.ts";
+import type {FulfillmentMode, ProductAvailability} from "./domain/contracts.ts";
 import {
   enabledRentalPrices,
-  parseCardSplitOptions,
   productPriceSchema,
   type RentalPrice,
 } from "./flexible-pricing.ts";
@@ -245,13 +244,14 @@ export type ManagedRentalFields = {
   fulfillmentMode?: FulfillmentMode;
   availability?: ProductAvailability;
   nightWindow?: {startMin: number; endMin: number};
-  cardSplitOptions?: CardSplitOption[];
+  cardSplitOptions?: number[];
   maxFreePerNode?: number;
   prices?: RentalPrice[];
 };
 
 function mapManagedRentalFields(product: ComputeProduct): ManagedRentalFields {
-  const splitOptions = parseCardSplitOptions(product.card_split_options);
+  // 后端会把当前可整机租用的卡数并入集合(可能不在平台分卡集合 1/2/4/6/8 内), 这里按正整数原样保留。
+  const splitOptions = [...new Set((product.card_split_options ?? []).filter((option) => Number.isInteger(option) && option > 0))].sort((left, right) => left - right);
   const prices = product.prices ? enabledRentalPrices(product.prices) : [];
   return {
     ...(product.fulfillment_mode ? {fulfillmentMode: product.fulfillment_mode} : {}),

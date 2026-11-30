@@ -19,7 +19,7 @@ export function managedNodeInputError(value: ManagedNodeFieldState, cards: numbe
   const end = Number(value.portEnd);
   if (!Number.isInteger(start) || !Number.isInteger(end) || start < 1024 || end > 65535 || start > end) return "租约端口段须在 1024-65535 内且起止有序";
   if (end - start + 1 > maxLeasePortSpan) return `租约端口段不能超过 ${maxLeasePortSpan} 个端口`;
-  if (end - start + 1 < cards + 1) return "租约端口段过小：至少需要 卡数+1 个端口（含探活自检端口）";
+  if (end - start + 1 < cards + 1) return "租约端口段过小：至少需要 卡数+1 个端口";
   const fingerprint = value.expectedFingerprint.trim();
   if (fingerprint && !isSshFingerprint(fingerprint)) return "主机指纹格式应为 SHA256: 加 43 位字符";
   return null;

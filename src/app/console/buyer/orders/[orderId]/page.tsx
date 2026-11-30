@@ -256,7 +256,6 @@ function OrderDetail({detail, onBack}: {detail: BuyerOrderDetail; onBack: () => 
           </InfoCard>
 
           <AccessCredentialCard detail={detail} /></> : null}
-          {showManagedSections ? <AccessCredentialCard detail={detail} /> : null}
           <OrderAttestations orderNo={order.order_no} />
         </div>
 
@@ -541,7 +540,7 @@ function statusDescription(detail: BuyerOrderDetail) {
   if (isOutrightOrder(order)) {
     const copy: Partial<Record<typeof order.status, string>> = {
       paid: "已付款，供给方正在准备设备交割",
-      provisioning: "供给方已提交交割信息，收到设备并核验后请确认验收",
+      provisioning: "供给方已提交交割信息，收到设备并核验后请确认验收；交付后 7 天内未确认将自动确认",
       active: "设备已交割完成",
     };
     if (copy[order.status]) return copy[order.status]!;
@@ -557,7 +556,7 @@ function statusDescription(detail: BuyerOrderDetail) {
     frozen: "履约已暂停，请查看工单通知",
     paid: "供给方正在准备交付资源",
     pending_payment: "支付完成后将进入资源交付",
-    provisioning: "请核验资源与访问凭证后确认签收",
+    provisioning: "请核验资源与访问凭证后确认签收；交付后 7 天内未确认将自动确认",
     refunded: "本次退款已经完成",
     refunding: "退款申请正在处理中",
   }[order.status] ?? "订单状态已更新";

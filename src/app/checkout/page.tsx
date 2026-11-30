@@ -43,6 +43,7 @@ import {
   getTradingConfig,
   placeOrder,
 } from "@/lib/market-api";
+import {fetchSshKeys} from "@/lib/buyer-ssh-keys";
 import {notify} from "@/lib/notify";
 
 const money = new Intl.NumberFormat("zh-CN", {
@@ -98,6 +99,8 @@ function CheckoutPage() {
     retry: false,
     staleTime: 30_000,
   });
+  // 托管机器仅支持公钥登录: 没有登记公钥时开通后也登录不了, 下单前拦住。
+  const sshKeysQuery = useQuery({enabled: managed, queryKey: ["buyer", "ssh-keys"], queryFn: () => fetchSshKeys(), staleTime: 0});
   const nightCalendar = nightCalendarQuery.data;
   const unitPriceMinor = selectedPrice ? selectedPrice.unitPriceMinor : product?.unitPriceMinor;
   // compute productToJSON: largest free-card count on one node (managed only); one order never spans nodes.
@@ -107,8 +110,10 @@ function CheckoutPage() {
   const minDuration = selectedPrice?.minDuration ?? product?.minimumDuration ?? 1;
   const maxQuantity = perNodeMax ?? product?.availableUnits ?? 1;
   const isPerpetual = !selectedPrice && product?.pricingMode === "perpetual";
+  // 托管节点当前只能整机出租: 默认选中单机可租的整机卡数(perNodeMax), 否则默认的最小卡数必然下不了单。
+  const defaultSplit = perNodeMax && splitOptions.includes(perNodeMax) ? perNodeMax : minOrder;
   const effectiveQuantity = splitOptions.length
-    ? (splitOptions.find((option) => option === quantity) ?? minOrder)
+    ? (splitOptions.find((option) => option === quantity) ?? defaultSplit)
     : (quantity ?? minOrder);
   const nightStart = nightCalendar && nightBounds ? resolveNightStart(nightCalendar, effectiveQuantity, nightBounds, nightStartChoice) : null;
   const maxDuration = nightly
@@ -266,7 +271,8 @@ function CheckoutPage() {
   const priceLabel = selectedPrice
     ? `${money.format(selectedPrice.unitPriceMinor / 100)} / 卡·${rentalPeriodUnits[selectedPrice.pricingMode]}`
     : `${product.unitPrice} / ${product.priceUnit}`;
-  const submitBlocked = !agreed || maxQuantity < minOrder || totalMinor === undefined || !policy?.trading_enabled ||
+  const missingSshKey = managed && sshKeysQuery.isSuccess && sshKeysQuery.data.length === 0;
+  const submitBlocked = !agreed || missingSshKey || maxQuantity < minOrder || totalMinor === undefined || !policy?.trading_enabled ||
     policyQuery.isError || product.health === "offline" || unavailable || quoting || nightlyUnsupported || nightPending ||
     Boolean(blockedNight);
 
@@ -321,6 +327,8 @@ function CheckoutPage() {
                 <h2 className="font-medium text-foreground" id="managed-terms-title">托管租用须知</h2>
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-muted">
                   <li>付款后平台自动开通，开通完成后使用 SSH 公钥登录使用；开通所用时间不计入租期。</li>
+                  <li>当前按整机出租：一次租用一台节点的全部 GPU{perNodeMax ? `（本商品为 ${perNodeMax} 卡）` : ""}，其他卡数暂无余量时无法提交。</li>
+                  <li>交付的是 root 权限的 Ubuntu 22.04 容器，已装 CUDA 12.8 运行库、Python 3.10 与 pip，未预装 PyTorch 等框架，请按需自行安装；仅 /root/workspace 目录在停机后保留。</li>
                   <li>开通失败时订单自动取消并全额退款。</li>
                   <li>租期结束后自动结算，无需确认签收。</li>
                   {nightly && nightWindow ? (
@@ -486,6 +494,11 @@ function CheckoutPage() {
               </span>
             </label>
 
+            {missingSshKey ? (
+              <p className="rounded-xl border border-[#f0d9a8] bg-[#fff8e8] px-4 py-3 text-sm text-[#8a5a06]" role="alert">
+                平台托管的机器仅支持 SSH 公钥登录。请先<Link className="mx-1 underline" href="/console/buyer/ssh-keys">添加 SSH 公钥</Link>再提交订单。
+              </p>
+            ) : null}
             <Button
               fullWidth
               isDisabled={submitBlocked}

@@ -194,6 +194,8 @@ const paymentAccountSchema = z.object({
   audit_opinion: z.string(),
   // 平台已登记的企业资料, 用于开通表单预填。
   prefill: z.object({sign_name: z.string(), licence_no: z.string(), legal_name: z.string()}).nullish(),
+  // 易宝要求电子签约时下发的签约链接; 只接受 https。
+  sign_url: z.string().url().refine((value) => new URL(value).protocol === "https:").optional(),
 });
 
 const settlementSummarySchema = z.object({
