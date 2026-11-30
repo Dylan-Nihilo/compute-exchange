@@ -452,6 +452,17 @@ export async function executeAdminRefund(orderNo: string, reason: string, fetchI
   return result.data.refund_status;
 }
 
+// rejectAdminRefund 驳回买家的退款申请(人工交付订单): 订单回到申请前的阶段, 供给方结算不再被挂起。
+export async function rejectAdminRefund(orderNo: string, reason: string, fetchImplementation: typeof fetch = fetch) {
+  await request(
+    `/api/admin/orders/${encodeURIComponent(orderNo)}/refund/reject`,
+    envelope(z.unknown()),
+    "退款驳回失败",
+    {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({reason: reason.trim()})},
+    fetchImplementation,
+  );
+}
+
 export function fetchAdminMerchants(fetchImplementation: typeof fetch = fetch) {
   return request("/api/admin/payment/merchants", listEnvelope(merchantSchema), "收款商编读取失败", {cache: "no-store"}, fetchImplementation)
     .then(({data}) => data ?? []);

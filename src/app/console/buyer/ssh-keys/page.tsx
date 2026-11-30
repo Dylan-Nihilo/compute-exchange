@@ -41,7 +41,7 @@ export default function BuyerSshKeysPage() {
         <GlassCard className="p-5">
           <h2 className="text-base font-semibold">已添加的公钥</h2>
           <SectionQueryState
-            emptyText="还没有添加公钥。也可以使用订单访问凭证中的密码登录。"
+            emptyText="还没有添加公钥。平台托管的机器仅支持公钥登录，请先添加公钥再下单。"
             error={query.error}
             isEmpty={keys.length === 0}
             isError={query.isError}

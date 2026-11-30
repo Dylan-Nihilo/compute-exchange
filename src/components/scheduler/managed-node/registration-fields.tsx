@@ -43,7 +43,7 @@ export function ManagedNodeFields({containerDelivery, disabled, error, onChange,
         </span>
       </label>
       <p className={`text-xs ${error ? "text-danger" : "text-muted"}`}>
-        {error ?? "租约端口段供买家 SSH 登录与探活自检使用（放行要求见接入信息），至少需要 卡数+1 个端口（含探活自检端口），最多 1000 个；探活会核实磁盘与端口。"}
+        {error ?? "租约端口段供买家 SSH 登录使用，须对公网放行（要求见接入信息），至少需要 卡数+1 个端口，最多 1000 个。当前仅支持整机出租。"}
       </p>
     </div>
   );
