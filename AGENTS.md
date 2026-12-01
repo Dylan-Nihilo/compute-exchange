@@ -1,6 +1,6 @@
 # OmniS Frontend — Agent Guide
 
-本仓库是 OmniS 的 Next.js 前端，远端为 `Dylan-Nihilo/compute-exchange`。它通过目录链接出现在 `omnis-workspace/frontend/`，与 Go 后端 `NecoLiang/AI-Compute-Platform-` 保持独立 Git 历史和发布链路。**本文件中的路径和命令以当前前端仓库为根。**
+本仓库是 OmniS 的 Next.js 前端，远端为 `omnis-developer/omnis-exchange-web`。它通过目录链接出现在 `omnis-workspace/frontend/`，与 Go 后端 `omnis-developer/omnis-exchange-api` 保持独立 Git 历史和发布链路。**本文件中的路径和命令以当前前端仓库为根。**
 
 ## 开始工作
 

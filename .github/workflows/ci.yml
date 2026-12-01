@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+env:
+  FRONTEND_IMAGE: ghcr.io/${{ github.repository }}
+
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -76,8 +79,8 @@ jobs:
           push: true
           platforms: linux/amd64
           tags: |
-            ghcr.io/dylan-nihilo/compute-exchange:${{ github.sha }}
-            ghcr.io/dylan-nihilo/compute-exchange:latest
+            ${{ env.FRONTEND_IMAGE }}:${{ github.sha }}
+            ${{ env.FRONTEND_IMAGE }}:latest
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
@@ -151,4 +154,4 @@ jobs:
             -o ServerAliveCountMax=5 \
             -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" \
-            "set -eu; trap 'docker logout ghcr.io >/dev/null 2>&1 || true' 0; docker login ghcr.io --username '$GITHUB_ACTOR' --password-stdin >/dev/null; docker pull 'ghcr.io/dylan-nihilo/compute-exchange:$GITHUB_SHA'; docker tag 'ghcr.io/dylan-nihilo/compute-exchange:$GITHUB_SHA' 'wanxiang-frontend:$GITHUB_SHA'; chmod 700 '$RELEASE_ROOT/releases/$GITHUB_SHA/deploy.sh'; '$RELEASE_ROOT/releases/$GITHUB_SHA/deploy.sh' '$GITHUB_SHA'"
+            "set -eu; trap 'docker logout ghcr.io >/dev/null 2>&1 || true' 0; docker login ghcr.io --username '$GITHUB_ACTOR' --password-stdin >/dev/null; docker pull '$FRONTEND_IMAGE:$GITHUB_SHA'; docker tag '$FRONTEND_IMAGE:$GITHUB_SHA' 'wanxiang-frontend:$GITHUB_SHA'; chmod 700 '$RELEASE_ROOT/releases/$GITHUB_SHA/deploy.sh'; '$RELEASE_ROOT/releases/$GITHUB_SHA/deploy.sh' '$GITHUB_SHA'"
