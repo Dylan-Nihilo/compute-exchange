@@ -79,7 +79,7 @@ pnpm check
 - 只 stage 已核对的前端文件，独立提交；不带入 `.env.local`、HeroUI 密钥、会话、测试账号或身份材料。
 - push 前 fetch 并核对远端、目标分支、待推送范围及 `.github/workflows/ci.yml`。**main 上任何 push（含文档）会触发质量检查、GHCR 镜像发布和生产部署；PR 只执行质量检查。**
 - 仅同步文档且未授权发布时，推送明确的文档分支，不通过 main 顺带部署。前端授权不能扩张为后端发布或数据库迁移。
-- 生产入口 https://omnisline.com；发布文件为 `deploy/compose.yml`、`deploy/Caddyfile`、`deploy/deploy.sh`，仅更新前端/Caddy，保留后端、数据库和 Cap。
+- 仓库 Actions 变量 `DEPLOY_HOST` 指定 SSH 主机，`PUBLIC_SITE_URL` 指定构建与发布检查使用的站点地址，当前为 https://omnisline.com。发布文件为 `deploy/compose.yml`、`deploy/Caddyfile`、`deploy/deploy.sh`，仅更新前端/Caddy，保留后端、数据库和 Cap。
 - 发布后核对 CI、提交 SHA、镜像 revision、容器健康和实际页面/API。根 workspace 没有远端不是本仓库 push 的阻塞原因。
 
 ## 当前功能边界 — 2026-09-07

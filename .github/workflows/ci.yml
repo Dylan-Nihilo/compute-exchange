@@ -10,6 +10,7 @@ permissions:
 
 env:
   FRONTEND_IMAGE: ghcr.io/${{ github.repository }}
+  PUBLIC_SITE_URL: ${{ vars.PUBLIC_SITE_URL }}
 
 jobs:
   quality:
@@ -87,14 +88,17 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
           build-args: |
-            NEXT_PUBLIC_API_BASE_URL=https://omnisline.com/api/v1
-            NEXT_PUBLIC_CAP_API_ENDPOINT=https://omnisline.com/cap/omnis-prod/
+            NEXT_PUBLIC_API_BASE_URL=${{ env.PUBLIC_SITE_URL }}/api/v1
+            NEXT_PUBLIC_CAP_API_ENDPOINT=${{ env.PUBLIC_SITE_URL }}/cap/omnis-prod/
           secrets: |
             "HEROUI_KEY=${{ secrets.HEROUI_KEY }}"
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: publish
+    environment:
+      name: production
+      url: ${{ vars.PUBLIC_SITE_URL }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
@@ -105,7 +109,7 @@ jobs:
       packages: read
 
     env:
-      DEPLOY_HOST: 123.56.177.241
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
       DEPLOY_USER: root
       RELEASE_ROOT: /opt/wanxiang/frontend
 
@@ -117,6 +121,7 @@ jobs:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
+          test -n "$DEPLOY_HOST"
           install -d -m 700 ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
@@ -147,6 +152,7 @@ jobs:
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          site_url_arg=$(printf '%q' "${PUBLIC_SITE_URL:?PUBLIC_SITE_URL is required}")
           printf '%s' "$GHCR_TOKEN" | ssh \
             -o BatchMode=yes \
             -o IdentitiesOnly=yes \
@@ -154,4 +160,4 @@ jobs:
             -o ServerAliveCountMax=5 \
             -o StrictHostKeyChecking=yes \
             "$DEPLOY_USER@$DEPLOY_HOST" \
-            "set -eu; trap 'docker logout ghcr.io >/dev/null 2>&1 || true' 0; docker login ghcr.io --username '$GITHUB_ACTOR' --password-stdin >/dev/null; docker pull '$FRONTEND_IMAGE:$GITHUB_SHA'; docker tag '$FRONTEND_IMAGE:$GITHUB_SHA' 'wanxiang-frontend:$GITHUB_SHA'; chmod 700 '$RELEASE_ROOT/releases/$GITHUB_SHA/deploy.sh'; '$RELEASE_ROOT/releases/$GITHUB_SHA/deploy.sh' '$GITHUB_SHA'"
+            "set -eu; trap 'docker logout ghcr.io >/dev/null 2>&1 || true' 0; docker login ghcr.io --username '$GITHUB_ACTOR' --password-stdin >/dev/null; docker pull '$FRONTEND_IMAGE:$GITHUB_SHA'; docker tag '$FRONTEND_IMAGE:$GITHUB_SHA' 'wanxiang-frontend:$GITHUB_SHA'; chmod 700 '$RELEASE_ROOT/releases/$GITHUB_SHA/deploy.sh'; '$RELEASE_ROOT/releases/$GITHUB_SHA/deploy.sh' '$GITHUB_SHA' $site_url_arg"
