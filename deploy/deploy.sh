@@ -2,6 +2,8 @@
 set -eu
 
 tag=${1:-}
+site_url=${2:-https://omnisline.com}
+site_url=${site_url%/}
 case "$tag" in
   ""|*[!0-9a-f]*)
     echo "Invalid release tag: $tag" >&2
@@ -116,13 +118,13 @@ if ! docker exec wanxiang-caddy caddy validate --config /etc/caddy/Caddyfile >/d
   rollback
   exit 1
 fi
-if ! curl -fsS https://omnisline.com/auth/login >/dev/null || \
-   ! curl -fsS https://omnisline.com/auth/register >/dev/null; then
+if ! curl -fsS "$site_url/auth/login" >/dev/null || \
+   ! curl -fsS "$site_url/auth/register" >/dev/null; then
   rollback
   exit 1
 fi
 
-password_status=$(curl -sS -o /dev/null -w '%{http_code}' https://omnisline.com/api/v1/auth/login)
+password_status=$(curl -sS -o /dev/null -w '%{http_code}' "$site_url/api/v1/auth/login")
 if [ "$password_status" != 404 ]; then
   echo "Legacy password endpoint returned $password_status, expected 404" >&2
   rollback
